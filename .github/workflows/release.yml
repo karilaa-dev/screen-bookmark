@@ -1,39 +1,57 @@
-name: Release
+name: Create Release
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Release notes (optional)'
+        required: false
+        default: ''
 
 jobs:
-  package:
-    name: Package extension
+  release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Read manifest version
-        id: manifest
+      - name: Get version from manifest
+        id: version
         run: |
-          VERSION=$(jq -r '.version' extension/manifest.json)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          VERSION=$(jq -r '.version' manifest.json)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Extension version: $VERSION"
 
-      - name: Create zip archive
+      - name: Create extension zip
         run: |
-          mkdir -p dist
-          zip -r "dist/screen-bookmark-${{ steps.manifest.outputs.version }}.zip" extension
+          zip -r screen-bookmark-v${{ steps.version.outputs.version }}.zip \
+            manifest.json \
+            background.js \
+            history.html \
+            history.js \
+            history.css \
+            README.md \
+            icons/
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: screen-bookmark-extension
-          path: dist/*.zip
-          if-no-files-found: error
+          tag_name: v${{ steps.version.outputs.version }}
+          name: Screen Bookmark v${{ steps.version.outputs.version }}
+          body: |
+            ## Screen Bookmark v${{ steps.version.outputs.version }}
 
-      - name: Attach archive to GitHub Release
-        if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v1
-        with:
-          files: dist/*.zip
+            ${{ github.event.inputs.release_notes || 'Chrome extension that saves screenshots with extracted text for a searchable visual history.' }}
+
+            ### Installation
+            1. Download the zip file below
+            2. Extract all files to a folder
+            3. Open Chrome and go to `chrome://extensions`
+            4. Enable "Developer mode"
+            5. Click "Load unpacked" and select the extracted folder
+          files: screen-bookmark-v${{ steps.version.outputs.version }}.zip
+          draft: false
+          prerelease: false
