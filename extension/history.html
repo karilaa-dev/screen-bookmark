@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screen Bookmark History</title>
+  <link rel="stylesheet" href="history.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <h1>Screen Bookmark History</h1>
+        <div class="header-actions">
+          <button id="exportBtn" class="btn btn-secondary" title="Export bookmarks">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Export
+          </button>
+          <button id="settingsBtn" class="btn btn-icon" title="Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="filters-row">
+        <div class="search-container">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Search by website name or extracted text..."
+            autocomplete="off"
+          >
+          <button id="clearSearch" class="clear-btn" title="Clear search">×</button>
+        </div>
+        <div class="time-filter">
+          <select id="timeFilter">
+            <option value="all">All time</option>
+            <option value="today">Today</option>
+            <option value="week">Last 7 days</option>
+            <option value="month">Last 30 days</option>
+            <option value="year">Last year</option>
+            <option value="custom">Custom range...</option>
+          </select>
+        </div>
+        <div class="tag-filter">
+          <select id="tagFilter">
+            <option value="all">All tags</option>
+          </select>
+        </div>
+      </div>
+      <div class="date-range-container hidden" id="dateRangeContainer">
+        <label>
+          From:
+          <input type="date" id="dateFrom">
+        </label>
+        <label>
+          To:
+          <input type="date" id="dateTo">
+        </label>
+        <button id="applyDateRange" class="btn btn-primary btn-sm">Apply</button>
+      </div>
+      <div class="stats" id="stats"></div>
+    </header>
+
+    <main>
+      <div id="bookmarkGrid" class="bookmark-grid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">📷</div>
+        <h2>No screenshots yet</h2>
+        <p>Click the extension icon while browsing to save screenshots</p>
+      </div>
+      <div id="noResults" class="empty-state hidden">
+        <div class="empty-icon">🔍</div>
+        <h2>No results found</h2>
+        <p>Try a different search term or time filter</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Screenshot Modal -->
+  <div id="screenshotModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <button class="modal-close" id="modalClose">×</button>
+      <img id="modalImage" src="" alt="Screenshot">
+      <div class="modal-info">
+        <h2 id="modalTitle"></h2>
+        <a id="modalUrl" href="" target="_blank"></a>
+        <p class="modal-date" id="modalDate"></p>
+        <button id="modalViewDetails" class="btn btn-primary" style="margin-top: 12px;">View Details</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Details Modal -->
+  <div id="detailsModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content details-content">
+      <button class="modal-close" id="detailsClose">×</button>
+      <div class="details-header">
+        <img id="detailsImage" src="" alt="Screenshot thumbnail">
+        <div class="details-info">
+          <h2 id="detailsTitle"></h2>
+          <a id="detailsUrl" href="" target="_blank"></a>
+          <p class="details-date" id="detailsDate"></p>
+          <div class="details-actions">
+            <button id="viewFullscreen" class="btn btn-primary">View Full Screenshot</button>
+            <button id="exportSingle" class="btn btn-secondary">Export</button>
+            <button id="deleteBookmark" class="btn btn-danger">Delete</button>
+          </div>
+        </div>
+      </div>
+      <div class="tags-section">
+        <h3>Tags</h3>
+        <div class="tags-container">
+          <div id="detailsTags" class="tags-list"></div>
+          <div class="add-tag-form">
+            <div class="tag-input-wrapper">
+              <input type="text" id="newTagInput" placeholder="Add tag..." maxlength="30" autocomplete="off">
+              <div id="tagSuggestions" class="tag-suggestions hidden"></div>
+            </div>
+            <button id="addTagBtn" class="btn btn-primary btn-sm">Add</button>
+          </div>
+          <div id="existingTags" class="existing-tags"></div>
+        </div>
+      </div>
+      <div class="extracted-text-section">
+        <h3>Extracted Text</h3>
+        <div id="extractedText" class="extracted-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content settings-content">
+      <button class="modal-close" id="settingsClose">×</button>
+      <h2>Settings</h2>
+      <div class="settings-section">
+        <h3>Appearance</h3>
+        <label class="setting-item">
+          <span>Dark theme</span>
+          <input type="checkbox" id="darkThemeToggle" class="toggle">
+        </label>
+      </div>
+      <div class="settings-section">
+        <h3>Notifications</h3>
+        <label class="setting-item">
+          <span>Show popup when saving screenshot</span>
+          <input type="checkbox" id="showPopupToggle" class="toggle" checked>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content export-content">
+      <button class="modal-close" id="exportClose">×</button>
+      <h2>Export Bookmarks</h2>
+      <div class="export-options">
+        <p>Choose export format:</p>
+        <div class="export-buttons">
+          <button id="exportJSON" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            JSON (Full backup)
+          </button>
+          <button id="exportHTML" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            HTML (Viewable)
+          </button>
+          <button id="exportCSV" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            CSV (Spreadsheet)
+          </button>
+        </div>
+        <p class="export-note">Exporting <span id="exportCount">0</span> bookmark(s)</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="history.js"></script>
+</body>
+</html>

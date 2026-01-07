@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  package:
+    name: Package extension
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read manifest version
+        id: manifest
+        run: |
+          VERSION=$(jq -r '.version' extension/manifest.json)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Create zip archive
+        run: |
+          mkdir -p dist
+          zip -r "dist/screen-bookmark-${{ steps.manifest.outputs.version }}.zip" extension
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-bookmark-extension
+          path: dist/*.zip
+          if-no-files-found: error
+
+      - name: Attach archive to GitHub Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v1
+        with:
+          files: dist/*.zip
